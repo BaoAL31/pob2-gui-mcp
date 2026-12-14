@@ -11,9 +11,12 @@ Related repositories:
 
 - GUI bridge: [BaoAL31/PathOfBuilding-PoE2](https://github.com/BaoAL31/PathOfBuilding-PoE2)
   (PR: PathOfBuildingCommunity/PathOfBuilding-PoE2#2820)
-- Runtime wake fix: [BaoAL31/rusty-path-of-building](https://github.com/BaoAL31/rusty-path-of-building)
-  (PR: meehl/rusty-path-of-building#72) - required so commands are serviced while
-  the window is idle instead of only while it is being redrawn.
+- Runtime: stock [rusty-path-of-building](https://github.com/meehl/rusty-path-of-building)
+  0.3.7 works. An optional wake-event patch lives on the
+  `wake-subscript-event-loop` branch of
+  [BaoAL31/rusty-path-of-building](https://github.com/BaoAL31/rusty-path-of-building);
+  upstream discussion (closed as unreproducible) is
+  meehl/rusty-path-of-building#72.
 
 ## Quick start
 
