@@ -3,6 +3,9 @@
 The GUI side is the AgentBridge module patched into PathOfBuilding-PoE2:
 it listens on 127.0.0.1 (default port 49090) while the GUI is running with
 POB_AGENT_BRIDGE=1.
+
+See README.md for the full API reference, the asynchronous build-loading
+semantics (there is no "OpenBuild" method in PoB), and common pitfalls.
 """
 
 import http.client
@@ -61,6 +64,13 @@ def _post(payload: dict) -> dict:
 
 
 @mcp.tool()
+def gui_help() -> dict:
+    """List every command supported by the GUI bridge, with parameters and
+    descriptions. Use this instead of guessing PoB's internal method names."""
+    return _request("/help")
+
+
+@mcp.tool()
 def gui_status() -> dict:
     """Get the GUI's current state: mode (BUILD/LIST), active view tab, build name,
     build file, character level, class, ascendancy, allocated node count, active
@@ -79,8 +89,14 @@ def gui_list_builds() -> dict:
 def gui_open_build(file: str, name: str | None = None) -> dict:
     """Open a build file in the GUI so the user sees it.
 
+    There is no "OpenBuild" method in PoB; this queues
+    main:SetMode("BUILD", file, name), which the GUI processes on its next
+    frame. The call returns {"queued": true} before the build is loaded:
+    poll gui_status() until buildFile/buildName match to confirm. Never drive
+    the file dialog - use paths returned by gui_list_builds.
+
     Args:
-        file: full path to the build XML, as returned by gui_list_builds.
+        file: absolute path to the build XML, as returned by gui_list_builds.
         name: optional display name; defaults to the file name.
     """
     payload = {"action": "open_build", "file": file}
