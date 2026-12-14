@@ -1,0 +1,8 @@
+[project]
+name = "pob2-gui-mcp"
+version = "0.1.0"
+description = "MCP server exposing the Path of Building 2 GUI control bridge"
+requires-python = ">=3.10"
+dependencies = [
+    "mcp>=1.0.0",
+]
