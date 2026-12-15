@@ -12,11 +12,27 @@ Related repositories:
 - GUI bridge: [BaoAL31/PathOfBuilding-PoE2](https://github.com/BaoAL31/PathOfBuilding-PoE2)
   (PR: PathOfBuildingCommunity/PathOfBuilding-PoE2#2820)
 - Runtime: stock [rusty-path-of-building](https://github.com/meehl/rusty-path-of-building)
-  0.3.7 works. An optional wake-event patch lives on the
-  `wake-subscript-event-loop` branch of
-  [BaoAL31/rusty-path-of-building](https://github.com/BaoAL31/rusty-path-of-building);
-  upstream discussion (closed as unreproducible) is
-  meehl/rusty-path-of-building#72.
+  0.3.7 works only while the GUI window is being presented (see below).
+  The recommended binary is built from the `wake-subscript-event-loop`
+  branch of [BaoAL31/rusty-path-of-building](https://github.com/BaoAL31/rusty-path-of-building).
+
+### Why the wake patch is needed
+
+PoB's Lua main thread only runs when the window receives `RedrawRequested`.
+A subscript forwards calls to the main thread through a channel that is
+drained once per frame. Upstream assumes `has_active_subscript` keeps the
+loop alive by requesting redraws, but on Wayland (Hyprland) a window that
+is unfocused, occluded or on another workspace stops receiving redraws
+entirely: the main thread parks in `epoll_wait` (0% CPU, verifiable in
+`/proc/<pid>/stat`) and a blocking proxy call waits forever.
+
+Symptoms: the bridge answers for the first seconds after launch, then every
+request hangs; focusing the window makes pending requests complete.
+
+The wake patch makes a subscript's call send a `UserEvent::Wake` through the
+`EventLoopProxy` and services one Lua frame on the main thread directly, so
+commands work no matter what the window is doing. Upstream discussion
+(closed as unreproducible on other setups): meehl/rusty-path-of-building#72.
 
 ## Quick start
 
@@ -122,6 +138,25 @@ command list.
   paths relative to `main`, e.g. `modes.BUILD.spec.Undo`,
   `modes.BUILD.spec.allocMode`, `modes.BUILD.controls.modeItems` - use them only
   when no dedicated tool exists.
+
+## Troubleshooting
+
+- `Connection refused`: the GUI isn't running with the bridge enabled. Launch
+  it with `POB_AGENT_BRIDGE=1` (the fork's desktop entry does this).
+- Requests hang: check whether the bridge is listening and whether the GUI's
+  main thread is parked:
+
+  ```bash
+  ss -ltnp | grep 49090
+  timeout 5 curl -s http://127.0.0.1:49090/status
+  pid=$(ss -ltnp | grep 49090 | grep -o 'pid=[0-9]*' | cut -d= -f2)
+  cat /proc/$pid/task/$pid/wchan   # do_epoll_wait + 0% CPU => stalled main loop
+  ```
+
+  If it is parked, focus/show the GUI window (pending requests then complete),
+  or better, use the wake-patched runtime described above.
+- Import returns 403: the in-game API token rotated; re-authorize in the GUI's
+  Import/Export Build tab. Never ask for or print the token.
 
 ## Development
 
