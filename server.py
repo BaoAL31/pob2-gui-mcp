@@ -151,6 +151,42 @@ def gui_set_auto_save(enabled: bool) -> dict:
 
 
 @mcp.tool()
+def gui_import_character_list() -> dict:
+    """Fetch the character list of the logged-in PoE account.
+
+    Uses the GUI's live OAuth token (never refresh tokens from a script - they
+    rotate and can log the GUI out). Poll gui_import_state until mode is
+    SELECTCHAR before importing.
+    """
+    return _post({"action": "import_list"})
+
+
+@mcp.tool()
+def gui_import_state() -> dict:
+    """Import tab mode and status message.
+
+    Modes: DOWNLOADCHARLIST / IMPORTING while working, SELECTCHAR when the
+    character list is ready, AUTHENTICATION / GETSESSIONID / GETACCOUNTNAME
+    when the GUI needs the user to sign in or fix the account name.
+    """
+    return _post({"action": "import_state"})
+
+
+@mcp.tool()
+def gui_import_character(name: str) -> dict:
+    """Import a character from the account into the open build and save it.
+
+    Downloads passives, jewels, items and skills through the GUI's live token,
+    selects the main skill group, and writes the build XML. Call
+    gui_import_character_list first and wait for mode SELECTCHAR.
+
+    Args:
+        name: character name as listed by the GUI.
+    """
+    return _post({"action": "import_character", "name": name})
+
+
+@mcp.tool()
 def gui_alloc_nodes(nodes: list[int]) -> dict:
     """Allocate passive tree nodes in the GUI (paths are allocated automatically).
     Per-node results are returned; a node fails if it is unreachable.

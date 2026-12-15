@@ -108,6 +108,9 @@ command list.
 | `set_view` | `view` | yes | BUILD mode only |
 | `save` | - | yes | writes the active build to its XML |
 | `auto_save` | `enabled` | yes | save after every mutating command |
+| `import_list` | - | started | fetch account character list (GUI token) |
+| `import_state` | - | yes | import mode/status |
+| `import_character` | `name` | started | import character from account and save |
 | `tree_alloc` | `nodes` | yes | per-node results, paths included |
 | `tree_dealloc` | `nodes` | yes | dependent nodes removed too |
 | `tree_reset` | - | yes | class start nodes stay |
@@ -121,6 +124,27 @@ command list.
 | `call` | `path`, `args?` | yes | call any Lua method |
 | `get` | `path` | yes | read scalar / table size |
 | `popup_close` | - | yes | close open popup |
+
+## Syncing builds with your PoE account
+
+Character imports go through the GUI's Import tab, because the GUI owns the
+OAuth token lifecycle. Do **not** refresh the token from a script: GGG refresh
+tokens are single-use and rotate, so a script refresh can invalidate the GUI's
+session. (The `scripts/import-character.sh` route in the poe2 workspace reads
+the token from `Settings.xml` and hits 403 exactly when it is stale.)
+
+```
+gui_open_build("/path/to/BaoALL.xml")
+gui_import_character_list()
+# poll until ready:
+gui_import_state()          # -> {"mode": "SELECTCHAR", ...}
+gui_import_character("BaoALL")
+# the import callback saves the XML when it finishes
+```
+
+After a successful import the build XML contains the account state, so `pob2`
+can load it immediately. If `gui_import_state` reports `AUTHENTICATION` or
+`GETSESSIONID`, the user must sign in again in the GUI's Import/Export tab.
 
 ## Keeping the GUI and CLI in sync
 
