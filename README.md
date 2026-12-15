@@ -106,7 +106,8 @@ command list.
 | `open_xml` | `xml`, `name?` | **queued** | raw PoB2 XML |
 | `open_list` | - | **queued** | back to build list |
 | `set_view` | `view` | yes | BUILD mode only |
-| `save` | - | yes | writes the active build |
+| `save` | - | yes | writes the active build to its XML |
+| `auto_save` | `enabled` | yes | save after every mutating command |
 | `tree_alloc` | `nodes` | yes | per-node results, paths included |
 | `tree_dealloc` | `nodes` | yes | dependent nodes removed too |
 | `tree_reset` | - | yes | class start nodes stay |
@@ -120,6 +121,22 @@ command list.
 | `call` | `path`, `args?` | yes | call any Lua method |
 | `get` | `path` | yes | read scalar / table size |
 | `popup_close` | - | yes | close open popup |
+
+## Keeping the GUI and CLI in sync
+
+The GUI and `pob2` read the same `Builds/` directory, so the build XML is the
+sync point. Enable auto-save once per GUI session and every bridge mutation
+(tree, config, items) is written to disk immediately:
+
+```
+gui_set_auto_save(True)
+gui_alloc_nodes([36302])
+# -> Builds/BaoALL.xml is updated; pob2 can load it right away
+```
+
+Without auto-save, call `gui_save_build()` before reading the build from the
+CLI. Builds that were never saved to a file are never auto-saved (no Save As
+popup is opened behind the user's back).
 
 ## Pitfalls
 

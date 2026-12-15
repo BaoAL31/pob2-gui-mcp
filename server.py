@@ -139,6 +139,18 @@ def gui_save_build() -> dict:
 
 
 @mcp.tool()
+def gui_set_auto_save(enabled: bool) -> dict:
+    """Enable or disable auto-save.
+
+    When enabled, every mutating command (tree allocation, config changes,
+    item equipping) saves the build XML immediately, so the CLI and other
+    tools always read the same state the GUI shows. Only builds that already
+    have a file on disk are saved; unsaved builds stay in memory.
+    """
+    return _post({"action": "auto_save", "enabled": enabled})
+
+
+@mcp.tool()
 def gui_alloc_nodes(nodes: list[int]) -> dict:
     """Allocate passive tree nodes in the GUI (paths are allocated automatically).
     Per-node results are returned; a node fails if it is unreachable.
