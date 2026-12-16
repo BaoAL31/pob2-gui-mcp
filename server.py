@@ -74,7 +74,12 @@ def gui_help() -> dict:
 def gui_status() -> dict:
     """Get the GUI's current state: mode (BUILD/LIST), active view tab, build name,
     build file, character level, class, ascendancy, allocated node count, active
-    passive spec and main skill group."""
+    passive spec and main skill group.
+
+    allocatedNodes is PoB's CountAllocNodes(): passives spent, class-start
+    excluded (the XML spec node list has one more entry). `modified` is true
+    when the GUI holds unsaved changes and the build XML on disk lags behind
+    the GUI - save (or enable auto-save) before verifying via the pob2 CLI."""
     return _request("/status")
 
 
@@ -190,6 +195,8 @@ def gui_import_character(name: str) -> dict:
 def gui_alloc_nodes(nodes: list[int]) -> dict:
     """Allocate passive tree nodes in the GUI (paths are allocated automatically).
     Per-node results are returned; a node fails if it is unreachable.
+    `changedNodes` lists every node actually allocated, auto-pathed path nodes
+    included - diff it against the request to catch silent extra spends.
 
     Args:
         nodes: node IDs in allocation order, e.g. [17655, 64299, 36602, 18465].
@@ -200,6 +207,7 @@ def gui_alloc_nodes(nodes: list[int]) -> dict:
 @mcp.tool()
 def gui_dealloc_nodes(nodes: list[int]) -> dict:
     """Deallocate passive tree nodes in the GUI (dependent nodes are removed too).
+    `changedNodes` lists every node actually removed, dependents included.
 
     Args:
         nodes: node IDs to remove.
@@ -211,6 +219,14 @@ def gui_dealloc_nodes(nodes: list[int]) -> dict:
 def gui_reset_tree() -> dict:
     """Clear all allocated passives from the active spec (class start nodes stay)."""
     return _post({"action": "tree_reset"})
+
+
+@mcp.tool()
+def gui_list_alloc_nodes() -> dict:
+    """List allocated passive node IDs on the active spec, sorted, class start
+    included. Use to verify GUI tree state directly instead of reading the
+    build XML on disk (which also lags when the GUI has unsaved changes)."""
+    return _post({"action": "tree_list"})
 
 
 @mcp.tool()

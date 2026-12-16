@@ -198,6 +198,26 @@ popup is opened behind the user's back).
   or better, use the wake-patched runtime described above.
 - Import returns 403: the in-game API token rotated; re-authorize in the GUI's
   Import/Export Build tab. Never ask for or print the token.
+- Startup "unresponsive"/hangs (fixed 2026-12-16): root cause was a pending
+  PoB self-update, not the bridge. Local PoB was 0.25.0 while upstream had
+  0.26.0; the update downloaded into `Update/` staging but was never applied
+  (applying takes a toast/button click + restart in the GUI), so **every**
+  launch re-staged 508 files / 37 MB. While the update subscript runs, the
+  Rust frame loop requests redraws continuously (`has_active_subscript`), so
+  the main thread sat at ~100% CPU and the window felt frozen for the first
+  minute. Fixed by applying the staged update manually (replaying
+  `Update/opFile.txt` like `UpdateApply.lua` does, app stopped, touched files
+  backed up first), then re-applying the bridge patch. Expected forever
+  after: each launch logs `Downloading Modules/Main.lua... (1 of 1)` and
+  shows an "Update Available" toast, because `UpdateCheck.lua` compares file
+  contents against the **remote** manifest hash — any patch to a tracked file
+  necessarily re-stages that one file (78 KB, <1 s, no freeze). **Do not click
+  apply**: it replaces `Modules/Main.lua` and removes the bridge hook. If it
+  happens anyway, quit the GUI and run `scripts/apply-agent-bridge.py`, then
+  relaunch. Do not "fix" this via dev mode (a manifest `Version` without
+  branch/platform): dev mode moves `userPath` into the script dir, which
+  breaks build-dir sync with the pob2 CLI, and enables dev-autosave
+  `~~temp~~.xml` files.
 
 ## Development
 
